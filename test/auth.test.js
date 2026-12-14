@@ -66,3 +66,66 @@ describe('Request headers with a client-scoped key', () => {
         expect(headers['X-Veryfi-Request-Timestamp']).toEqual(expect.any(Number));
     });
 });
+
+describe('API version guard for client-scoped keys', () => {
+    const originalFetch = global.fetch;
+    const base_url = 'https://api.example.com/';
+
+    function mockFetch() {
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({}),
+        });
+        return global.fetch;
+    }
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    test('vrfk_ key on v7 throws without calling fetch', async () => {
+        const fetch = mockFetch();
+        const client = new Client('cid', 'secret', undefined, 'vrfk_abc123', base_url);
+        client.api_version = 'v7';
+        await expect(client.get_documents()).rejects.toThrow('Client-scoped (vrfk_) API keys only work with API v8');
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test('vrfk_ key with a per-request v7 override throws without calling fetch', async () => {
+        const fetch = mockFetch();
+        const client = new Client('cid', 'secret', undefined, 'vrfk_abc123', base_url);
+        await expect(client._request('GET', '/documents/', {}, {}, false, {api_version: 'v7'}))
+            .rejects.toThrow('Client-scoped (vrfk_) API keys only work with API v8');
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test('vrfk_ key on v8 sends the request', async () => {
+        const fetch = mockFetch();
+        const client = new Client('cid', 'secret', undefined, 'vrfk_abc123', base_url);
+        await client.get_documents();
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch.mock.calls[0][0]).toMatch(/^https:\/\/api\.example\.com\/api\/v8\/partner\/documents\//);
+        expect(fetch.mock.calls[0][1].headers['Authorization']).toBe('Bearer vrfk_abc123');
+    });
+
+    test('vrfk_ key still sends the v1 settings and release-notification calls', async () => {
+        const fetch = mockFetch();
+        const client = new Client('cid', 'secret', undefined, 'vrfk_abc123', base_url);
+        await client.verify_api_key();
+        await client.get_release_notifications();
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch.mock.calls[0][0]).toMatch(/\/api\/v1\/partner\/settings\/api-keys\/verify\//);
+        expect(fetch.mock.calls[1][0]).toMatch(/\/api\/v1\/release-notifications\//);
+    });
+
+    test('legacy key on v7 still sends the request', async () => {
+        const fetch = mockFetch();
+        const client = new Client('cid', 'secret', 'user', 'legacykey', base_url);
+        client.api_version = 'v7';
+        await client.get_documents();
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch.mock.calls[0][0]).toMatch(/\/api\/v7\/partner\/documents\//);
+        expect(fetch.mock.calls[0][1].headers['Authorization']).toBe('apikey user:legacykey');
+    });
+});

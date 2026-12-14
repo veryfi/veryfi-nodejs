@@ -82,6 +82,8 @@ let veryfi_client = new Client(client_id, client_secret, undefined, 'vrfk_your_c
 
 With either key type the `CLIENT-ID` header is still sent, and requests are still signed with your `client_secret`.
 
+Client-scoped keys only work with API v8 (the default): if you set `api_version` to an older version such as `v7`, requests made with a `vrfk_` key throw an error before anything is sent.
+
 ...or with a URL
 
 ```js
