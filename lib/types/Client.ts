@@ -1628,7 +1628,10 @@ export declare class Client {
      * Get OpenAPI schema. https://docs.veryfi.com/api/get-open-api-schema/
      */
     public get_open_api_schema({...kwargs}?: VeryfiExtraArgs): Promise<JsonObject>;
-/** Get release notifications. https://docs.veryfi.com/api/get-release-notifications/ */
+/**
+     * Get release notifications. https://docs.veryfi.com/api/get-release-notifications/
+     * Needs a legacy API key: with a client-scoped (vrfk_) key the call throws before sending.
+     */
     public get_release_notifications({...kwargs}?: VeryfiExtraArgs): Promise<JsonObject>;
 /** Retrieve api-keys list. https://docs.veryfi.com/api/settings/retrieve-api-keys-list/ */
     public get_api_keys({...kwargs}?: VeryfiExtraArgs): Promise<JsonObject>;

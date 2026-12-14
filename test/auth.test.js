@@ -109,14 +109,29 @@ describe('API version guard for client-scoped keys', () => {
         expect(fetch.mock.calls[0][1].headers['Authorization']).toBe('Bearer vrfk_abc123');
     });
 
-    test('vrfk_ key still sends the v1 settings and release-notification calls', async () => {
+    test('vrfk_ key still sends the v1 API-key settings call', async () => {
         const fetch = mockFetch();
         const client = new Client('cid', 'secret', undefined, 'vrfk_abc123', base_url);
         await client.verify_api_key();
-        await client.get_release_notifications();
-        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch).toHaveBeenCalledTimes(1);
         expect(fetch.mock.calls[0][0]).toMatch(/\/api\/v1\/partner\/settings\/api-keys\/verify\//);
-        expect(fetch.mock.calls[1][0]).toMatch(/\/api\/v1\/release-notifications\//);
+    });
+
+    test('vrfk_ key on release notifications throws without calling fetch', async () => {
+        const fetch = mockFetch();
+        const client = new Client('cid', 'secret', undefined, 'vrfk_abc123', base_url);
+        await expect(client.get_release_notifications())
+            .rejects.toThrow("Client-scoped (vrfk_) API keys can't call GET /release-notifications/; use a legacy API key");
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test('legacy key on release notifications still sends the request', async () => {
+        const fetch = mockFetch();
+        const client = new Client('cid', 'secret', 'user', 'legacykey', base_url);
+        await client.get_release_notifications();
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch.mock.calls[0][0]).toMatch(/\/api\/v1\/release-notifications\//);
+        expect(fetch.mock.calls[0][1].headers['Authorization']).toBe('apikey user:legacykey');
     });
 
     test('legacy key on v7 still sends the request', async () => {
