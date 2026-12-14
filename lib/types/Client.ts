@@ -11,15 +11,16 @@ export declare class Client {
      * @class
      * @param {string} client_id Your Veryfi client id
      * @param {string | undefined} client_secret Your Veryfi client secret
-     * @param {string} username Your Veryfi username
-     * @param {string} api_key Your Veryfi API key
+     * @param {string | undefined} username Your Veryfi username. Not needed for client-scoped keys (`vrfk_...`); pass `undefined` or `""`.
+     * @param {string} api_key Your Veryfi API key. Client-scoped keys (`vrfk_...`, recommended) are sent as
+     *   `Authorization: Bearer <key>`; other keys use the legacy `apikey <username>:<key>` format.
      * @param {string} base_url
      * @param {number} timeout
      */
     constructor(
         client_id: string,
         client_secret: string | undefined,
-        username: string,
+        username: string | undefined | null,
         api_key: string,
         base_url?: string,
         timeout?: number

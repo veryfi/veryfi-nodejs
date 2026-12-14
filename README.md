@@ -68,6 +68,20 @@ let response = veryfi_client.process_document(file_path, categories).then(respon
 });
 ```
 
+#### Client-scoped keys (recommended)
+
+The SDK picks the `Authorization` header from the `api_key` value:
+
+- **Client-scoped keys (recommended)** start with `vrfk_` and are sent as `Authorization: Bearer <key>`. They are not tied to a user, so you can leave `username` empty (`undefined` or `""`):
+
+```js
+let veryfi_client = new Client(client_id, client_secret, undefined, 'vrfk_your_client_scoped_key');
+```
+
+- **Standard (legacy) keys** are sent as `Authorization: apikey <username>:<key>` and require both `username` and `api_key` (as shown in the example above).
+
+With either key type the `CLIENT-ID` header is still sent, and requests are still signed with your `client_secret`.
+
 ...or with a URL
 
 ```js
